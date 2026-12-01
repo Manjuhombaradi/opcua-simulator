@@ -2,7 +2,7 @@
   "name": "opcua-simulator",
   "productName": "OPC UA Simulator",
   "desktopName": "opcua-simulator.desktop",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Desktop OPC UA server simulator with built-in client for testing OPC UA applications",
   "main": "src/main/main.js",
   "engines": {
@@ -175,13 +175,13 @@
   "license": "MIT",
   "dependencies": {
     "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
-    "node-opcua": "^2.187.12",
-    "node-opcua-crypto": "^6.2.3",
+    "node-opcua": "^2.189.0",
+    "node-opcua-crypto": "^6.6.0",
     "quickjs-emscripten-core": "^0.32.0"
   },
   "devDependencies": {
-    "electron": "^45.0.0",
-    "electron-builder": "^26.15.3"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
   },
   "author": {
     "name": "Manjunagouda Hombaradi",

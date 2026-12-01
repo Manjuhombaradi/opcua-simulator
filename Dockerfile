@@ -6,12 +6,14 @@
 #   docker run -p 48400:4840 -e OPCUA_ADVERTISED_URL=opc.tcp://<host-ip-or-name>:48400 opcua-simulator
 # Options go after the image name, e.g. `docker run ... opcua-simulator --secure --no-scripts` (see SECURITY.md).
 #
-# The base image is pinned by digest, so every build of a commit uses the same Node.js and Debian packages.
-# Tag: node:22-bookworm-slim (digest of 2026-10-21). Dependabot proposes new digests weekly; rebuild the
+# The base image is pinned by digest, so every build of a commit uses the same Node.js. The runtime stage
+# then installs the Debian security updates published since that digest (apt-get upgrade), so the Debian
+# packages are the patched ones of the build day.
+# Tag: node:22-bookworm-slim (digest of 2026-12-01, Node.js 22.23.5). Dependabot proposes new digests weekly; rebuild the
 # image when Node.js publishes a security release.
 
 # ---- stage 1: install the production dependencies (the build tools stay in this stage)
-FROM node:22-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d AS deps
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Exactly the versions in package-lock.json, no install scripts. Electron and the packaging tools are
@@ -19,14 +21,17 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # ---- stage 2: runtime image
-FROM node:22-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
+FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
 LABEL org.opencontainers.image.authors="Manjunagouda Hombaradi <manjuhombaradi@gmail.com>"
 
 # npm, npx, corepack and yarn are not needed to run the simulator: remove them (less to attack, fewer
 # scanner findings). Run as the unprivileged "node" user (uid 1000). /data belongs to group 0 and is
 # group writable, so random UIDs (OpenShift, `docker run --user`) that run with group 0 can write it too;
-# other users have no access.
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+# other users have no access. Before that, the Debian security updates newer than the base image are installed.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/log/apt /var/log/dpkg.log \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
         /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
     && mkdir -p /data && chown node:0 /data && chmod 0770 /data
