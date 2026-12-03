@@ -6,14 +6,14 @@
 #   docker run -p 48400:4840 -e OPCUA_ADVERTISED_URL=opc.tcp://<host-ip-or-name>:48400 opcua-simulator
 # Options go after the image name, e.g. `docker run ... opcua-simulator --secure --no-scripts` (see SECURITY.md).
 #
-# The base image is pinned by digest, so every build of a commit uses the same Node.js. The runtime stage
-# then installs the Debian security updates published since that digest (apt-get upgrade), so the Debian
-# packages are the patched ones of the build day.
-# Tag: node:22-bookworm-slim (digest of 2026-12-01, Node.js 22.23.5). Dependabot proposes new digests weekly; rebuild the
+# The base image is Alpine Linux: it has only a handful of system packages, so far fewer known
+# vulnerabilities than a Debian based image. It is pinned by digest, so every build of a commit uses the
+# same Node.js; the runtime stage then installs the Alpine security updates published since that digest.
+# Tag: node:22-alpine (digest of 2026-12-01, Node.js 22.23.5). Dependabot proposes new digests weekly; rebuild the
 # image when Node.js publishes a security release.
 
 # ---- stage 1: install the production dependencies (the build tools stay in this stage)
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # Exactly the versions in package-lock.json, no install scripts. Electron and the packaging tools are
@@ -21,16 +21,14 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # ---- stage 2: runtime image
-FROM node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 LABEL org.opencontainers.image.authors="Manjunagouda Hombaradi <manjuhombaradi@gmail.com>"
 
 # npm, npx, corepack and yarn are not needed to run the simulator: remove them (less to attack, fewer
 # scanner findings). Run as the unprivileged "node" user (uid 1000). /data belongs to group 0 and is
 # group writable, so random UIDs (OpenShift, `docker run --user`) that run with group 0 can write it too;
-# other users have no access. Before that, the Debian security updates newer than the base image are installed.
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /var/log/apt /var/log/dpkg.log \
+# other users have no access. Before that, the Alpine security updates newer than the base image are installed.
+RUN apk upgrade --no-cache \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
         /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg \

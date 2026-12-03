@@ -1,9 +1,10 @@
 # Security notes for OPC UA Simulator
 
 This document is for security teams and administrators who evaluate or deploy OPC UA Simulator. It
-describes version **1.1.1** (desktop app for Windows, macOS and Linux, headless mode and Docker image).
-Version 1.1.0 contains the fixes from an independent security review in October 2026. Version 1.1.1 updates
-Electron, node-opcua and the Docker base image (Node.js 22.23.5) to their current security releases.
+describes version **1.1.2** (desktop app for Windows, macOS and Linux, headless mode and Docker image).
+Version 1.1.0 contains the fixes from an independent security review in October 2026. Versions 1.1.1 and
+1.1.2 update Electron and node-opcua to their current security releases and move the Docker image to
+Alpine Linux with Node.js 22.23.5.
 
 **Short version**
 
@@ -239,7 +240,7 @@ The sandbox setting does not affect headless mode, which starts no Chromium proc
 | Electron (desktop installers only) | 45.5.0: Chromium 156.0.8078.109, Node.js 24.22.3 | Newest Electron 45 at release time. Includes the Node.js security releases of October and November 2026, among them the Brotli decoder fix (CVE-2026-111497). The simulator itself never decodes Brotli data and uses OPC UA over `opc.tcp` with node-opcua's own cryptography, not Node's TLS or HTTP/2. |
 | node-opcua, node-opcua-crypto | 2.189.x, 6.6.x | OPC UA stack (server, client, PKI). About 140 transitive npm packages, all with permissive licences (MIT, BSD, ISC, Apache-2.0, 0BSD, Unlicense). |
 | quickjs-emscripten-core, @jitl/quickjs-wasmfile-release-sync | 0.32.0 | QuickJS in WebAssembly for method scripts (MIT). |
-| Docker base image | `node:22-bookworm-slim` (Node.js 22.23.5), pinned by digest | The build installs the Debian security updates published since that digest. npm, npx, yarn and corepack are removed from the runtime image. |
+| Docker base image | `node:22-alpine` (Node.js 22.23.5), pinned by digest | Alpine Linux has only a handful of system packages. The build installs the Alpine security updates published since that digest. npm, npx, yarn and corepack are removed from the runtime image. |
 
 - **SBOM:** every release has `OPCUA-Simulator-<version>-sbom.cdx.json` (CycloneDX 1.6). It lists exactly
   the npm packages inside `app.asar` (generated with `@cyclonedx/cyclonedx-npm`; `npm sbom` misses
@@ -272,11 +273,11 @@ be used. Before you allow the start, check the file:
 1. **Checksum** — download `SHA256SUMS.txt` from the same release and run, in the download folder:
    - Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`
    - macOS: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
-   - Windows (PowerShell): `Get-FileHash .\OPCUA-Simulator-Setup-1.1.1-x64.exe` and compare the hash
+   - Windows (PowerShell): `Get-FileHash .\OPCUA-Simulator-Setup-1.1.2-x64.exe` and compare the hash
      with the line in `SHA256SUMS.txt`.
 2. **Build provenance** — proves the file was built by this repository's GitHub Actions workflow from
    the tagged commit (Sigstore-signed attestation):
-   `gh attestation verify OPCUA-Simulator-Setup-1.1.1-x64.exe --repo Manjuhombaradi/opcua-simulator`
+   `gh attestation verify OPCUA-Simulator-Setup-1.1.2-x64.exe --repo Manjuhombaradi/opcua-simulator`
 3. **Allow-listing** — use hash rules with the values from `SHA256SUMS.txt` (they change with every
    release).
 

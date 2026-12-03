@@ -288,7 +288,7 @@ npm run dist:linux    # .deb, AppImage, .tar.gz (x64 and arm64)
 ```
 
 Each OS is best built on itself. The included GitHub Actions workflow (`.github/workflows/build.yml`)
-does this for all three. Push a tag such as `v1.1.1` to get a GitHub release with every installer,
+does this for all three. Push a tag such as `v1.1.2` to get a GitHub release with every installer,
 `SHA256SUMS.txt`, a CycloneDX SBOM and a build-provenance attestation. The workflow stops on known
 high/critical vulnerabilities in production dependencies (`npm audit`) and on packages with invalid
 registry signatures, and checks the Electron fuses of every build (`node scripts/verify-build.js`).
