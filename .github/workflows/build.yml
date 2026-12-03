@@ -33,7 +33,15 @@ jobs:
       - name: Known vulnerabilities in the shipped (production) dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Registry signatures and provenance of all installed packages
-        run: npm audit signatures
+        run: |
+          # npm's attestation service sometimes answers with an error: three tries, a minute apart.
+          # A package with a bad or missing signature fails every try and still stops the build.
+          for try in 1 2 3; do
+            if npm audit signatures; then exit 0; fi
+            echo "::warning::npm audit signatures failed (try $try of 3)"
+            if [ "$try" -lt 3 ]; then sleep 60; fi
+          done
+          exit 1
       # node-opcua-pki contains a Windows OpenSSL downloader without checksum verification. It is only reached
       # through its OpenSSL-based CA tools, which this app must not use (SECURITY.md, third-party components).
       - name: The OpenSSL downloader of node-opcua-pki stays unused
