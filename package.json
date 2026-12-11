@@ -175,7 +175,7 @@
   "license": "MIT",
   "dependencies": {
     "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
-    "node-opcua": "^2.189.0",
+    "node-opcua": "^2.191.0",
     "node-opcua-crypto": "^6.6.0",
     "quickjs-emscripten-core": "^0.32.0"
   },
